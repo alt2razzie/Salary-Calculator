@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4c1d95" />
+  <title>Cutoff Pay & Night Diff Calculator</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 55%, #6d28d9 100%);
+      --card-bg: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 255, 255, 0.16);
+      --accent: #a78bfa;
+      --accent-strong: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 40px;
+    }
+
+    header {
+      text-align: center;
+      padding: 12px 0 4px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="date"],
+    input[type="number"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent-strong);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* Bulk Editor Bar */
+    .bulk-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 12px;
+    }
+
+    .bulk-actions-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bulk-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Day Rows */
+    .days-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .day-row.selected {
+      border-color: var(--accent);
+      background: rgba(139, 92, 246, 0.18);
+    }
+
+    .day-row.rest-day {
+      opacity: 0.55;
+    }
+
+    .day-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-strong);
+      cursor: pointer;
+    }
+
+    .day-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .day-date {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .day-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .nd-badge {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .day-times {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .day-times input[type="time"] {
+      padding: 6px 6px;
+      font-size: 0.8rem;
+      width: 98px;
+    }
+
+    /* Summary Output */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.55);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .total-banner {
+      background: linear-gradient(90deg, #7c3aed, #4f46e5);
+      padding: 16px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .total-banner span:first-child {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .total-banner span:last-child {
+      font-size: 1.55rem;
+      font-weight: 800;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .day-row {
+        grid-template-columns: auto 1fr;
+      }
+      .day-times {
+        grid-column: 2;
+        margin-top: 4px;
+      }
+      .bulk-controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .bulk-controls button {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Cutoff Pay & Night Diff Calculator</h1>
+      <p>Auto-detects 10:00 PM – 6:00 AM Night Differential</p>
+    </header>
+
+    <!-- Package Variables -->
+    <div class="card">
+      <div class="card-title">1. Package Rates (174 hrs/mo)</div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="monthlyBasic">Monthly Basic (₱)</label>
+          <input type="number" id="monthlyBasic" value="17000" step="100" />
+        </div>
+        <div class="field">
+          <label for="monthlyAllowance">Allowance (₱)</label>
+          <input type="number" id="monthlyAllowance" value="5000" step="100" />
+        </div>
+        <div class="field">
+          <label for="ndPercent">Night Diff (%)</label>
+          <input type="number" id="ndPercent" value="10" step="1" />
+        </div>
+      </div>
+      <div style="margin-top: 10px; font-size: 0.78rem; color: var(--text-muted);" id="ratePreview">
+        Hourly Base (x): ₱97.70 | Hourly Allowance (y): ₱28.74
+      </div>
+    </div>
+
+    <!-- Coverage & Daily Hours -->
+    <div class="card">
+      <div class="card-title">2. Coverage & Paid Hours</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="startDate">Starting Date</label>
+          <input type="date" id="startDate" />
+        </div>
+        <div class="field">
+          <label for="endDate">Ending Date</label>
+          <input type="date" id="endDate" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 12px;">
+        <label for="hoursPerDay">How many paid hours a day? (Excludes 1-hr unpaid lunch)</label>
+        <select id="hoursPerDay">
+          <option value="8" selected>8 hours / day (Standard 9-hr shift w/ 1-hr break)</option>
+          <option value="7.5">7.5 hours / day</option>
+          <option value="9">9 hours / day</option>
+          <option value="10">10 hours / day</option>
+          <option value="12">12 hours / day</option>
+          <option value="4">4 hours / day (Half-day)</option>
+          <option value="auto">Auto-calculate exact shift duration</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Schedule Editor -->
+    <div class="card">
+      <div class="card-title">3. Daily Schedules (Multi-Select to Edit)</div>
+
+      <div class="bulk-toolbar">
+        <div class="bulk-actions-top">
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="selectAllBtn">Select All</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="deselectAllBtn">Clear</button>
+          </div>
+          <span style="font-size: 0.78rem; color: var(--accent);" id="selectedCount">0 selected</span>
+        </div>
+
+        <div class="presets">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyPreset('22:00', '07:00', false)">10 PM – 7 AM</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyPreset('20:00', '05:00', false)">8 PM – 5 AM</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyPreset('23:00', '08:00', false)">11 PM – 8 AM</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyPreset('08:00', '17:00', false)">8 AM – 5 PM</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="applyPreset('00:00', '00:00', true)">Set Rest Day</button>
+        </div>
+
+        <div class="bulk-controls">
+          <div class="field">
+            <label>Start Time</label>
+            <input type="time" id="bulkStart" value="22:00" />
+          </div>
+          <div class="field">
+            <label>End Time</label>
+            <input type="time" id="bulkEnd" value="07:00" />
+          </div>
+          <button type="button" class="btn btn-primary" id="applyBulkBtn">Apply to Selected</button>
+        </div>
+      </div>
+
+      <div class="days-list" id="daysList"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="card">
+      <div class="card-title">4. Pay Breakdown</div>
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="stat-label">Total Hours (a)</div>
+          <div class="stat-value" id="totalHoursOut">0 hrs</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Night Diff Hours (c)</div>
+          <div class="stat-value" style="color: var(--success);" id="ndHoursOut">0 hrs</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Base Pay (b = x × a)</div>
+          <div class="stat-value" id="basePayOut">₱0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Night Diff Pay (10%)</div>
+          <div class="stat-value" style="color: var(--success);" id="ndPayOut">₱0.00</div>
+        </div>
+        <div class="stat-box" style="grid-column: span 2;">
+          <div class="stat-label">Account Allowance (y × a)</div>
+          <div class="stat-value" id="allowanceOut">₱0.00</div>
+        </div>
+      </div>
+
+      <div class="total-banner">
+        <span>Estimated Cutoff Gross</span>
+        <span id="grandTotalOut">₱0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MONTH_HOURS = 174;
+    let scheduleDays = [];
+
+    const startDateEl = document.getElementById("startDate");
+    const endDateEl = document.getElementById("endDate");
+    const hoursPerDayEl = document.getElementById("hoursPerDay");
+    const monthlyBasicEl = document.getElementById("monthlyBasic");
+    const monthlyAllowanceEl = document.getElementById("monthlyAllowance");
+    const ndPercentEl = document.getElementById("ndPercent");
+    const daysListEl = document.getElementById("daysList");
+
+    // Initialize default 14-day cutoff dates (today + 13 days)
+    function initDates() {
+      const today = new Date();
+      const end = new Date();
+      end.setDate(today.getDate() + 13);
+
+      startDateEl.value = formatDateInput(today);
+      endDateEl.value = formatDateInput(end);
+      generateDays();
+    }
+
+    function formatDateInput(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function generateDays() {
+      if (!startDateEl.value || !endDateEl.value) return;
+
+      const start = new Date(startDateEl.value + "T00:00:00");
+      const end = new Date(endDateEl.value + "T00:00:00");
+
+      if (end < start) {
+        daysListEl.innerHTML = `<p style="color: var(--danger); font-size: 0.85rem;">End date must be on or after start date.</p>`;
+        scheduleDays = [];
+        calculatePay();
+        return;
+      }
+
+      const newDays = [];
+      const cursor = new Date(start);
+      let safety = 0;
+
+      while (cursor <= end && safety < 62) {
+        const iso = formatDateInput(cursor);
+        const dayOfWeek = cursor.getDay(); // 0 = Sun, 6 = Sat
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+        // Preserve existing day config if date already existed
+        const existing = scheduleDays.find(d => d.date === iso);
+        if (existing) {
+          newDays.push(existing);
+        } else {
+          newDays.push({
+            date: iso,
+            label: cursor.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+            start: "22:00",
+            end: "07:00",
+            isRest: isWeekend,
+            selected: false
+          });
+        }
+        cursor.setDate(cursor.getDate() + 1);
+        safety++;
+      }
+
+      scheduleDays = newDays;
+      renderDays();
+      calculatePay();
+    }
+
+    // Calculate overlap with 10:00 PM (22:00) to 6:00 AM (06:00)
+    function computeShiftStats(startStr, endStr, isRest) {
+      if (isRest || !startStr || !endStr) {
+        return { rawHours: 0, paidHours: 0, ndHours: 0 };
+      }
+
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+
+      let startMins = sh * 60 + sm;
+      let endMins = eh * 60 + em;
+
+      // Crosses midnight (e.g., 22:00 to 07:00 or 20:00 to 05:00)
+      if (endMins <= startMins) {
+        endMins += 1440;
+      }
+
+      const rawHours = (endMins - startMins) / 60;
+
+      // Night Differential windows across a 48-hour timeline (in minutes):
+      // Window 1: 00:00 to 06:00 (0 to 360)
+      // Window 2: 22:00 to 30:00 [10 PM to 6 AM next day] (1320 to 1800)
+      const ndWindows = [
+        [0, 360],
+        [1320, 1800]
+      ];
+
+      let ndMins = 0;
+      for (const [wStart, wEnd] of ndWindows) {
+        const overlapStart = Math.max(startMins, wStart);
+        const overlapEnd = Math.min(endMins, wEnd);
+        if (overlapEnd > overlapStart) {
+          ndMins += overlapEnd - overlapStart;
+        }
+      }
+
+      const rawNdHours = ndMins / 60;
+      const selectedDailyRule = hoursPerDayEl.value;
+
+      let paidHours = rawHours;
+      let ndHours = rawNdHours;
+
+      if (selectedDailyRule !== "auto") {
+        const targetPaid = parseFloat(selectedDailyRule);
+        paidHours = Math.min(rawHours, targetPaid);
+
+        // Deduct 1-hour unpaid meal break if shift is >= 9 hours and paid rule is 8 hours
+        if (rawHours > targetPaid && rawNdHours > targetPaid) {
+          ndHours = targetPaid;
+        } else if (rawHours - targetPaid === 1 && rawNdHours > 1) {
+          // Standard BPO 9-hr shift (e.g. 10PM-7AM = 8 ND hrs raw, minus 1 hr break = 7 ND hrs paid)
+          ndHours = Math.max(0, rawNdHours - 1);
+        }
+      }
+
+      return { rawHours, paidHours, ndHours };
+    }
+
+    function renderDays() {
+      daysListEl.innerHTML = "";
+
+      scheduleDays.forEach((day, idx) => {
+        const stats = computeShiftStats(day.start, day.end, day.isRest);
+        const row = document.createElement("div");
+        row.className = `day-row ${day.selected ? "selected" : ""} ${day.isRest ? "rest-day" : ""}`;
+
+        row.innerHTML = `
+          <input type="checkbox" class="day-checkbox" ${day.selected ? "checked" : ""} onchange="toggleSelect(${idx}, this.checked)" />
+          <div class="day-info">
+            <div class="day-date">${day.label} ${day.isRest ? '<span style="color:var(--danger);font-size:0.75rem;">(Rest Day)</span>' : ""}</div>
+            <div class="day-meta">
+              ${day.isRest
+                ? "0 paid hrs | <a href='#' style='color:var(--accent);' onclick='toggleRest(event, " + idx + ")'>Set Workday</a>"
+                : `Paid: <strong>${stats.paidHours}h</strong> | <span class="nd-badge">ND: ${stats.ndHours}h</span> | <a href='#' style='color:var(--text-muted);' onclick='toggleRest(event, " + idx + ")'>Rest</a>`
+              }
+            </div>
+          </div>
+          <div class="day-times">
+            <input type="time" value="${day.start}" ${day.isRest ? "disabled" : ""} onchange="updateDayTime(${idx}, 'start', this.value)" />
+            <span>-</span>
+            <input type="time" value="${day.end}" ${day.isRest ? "disabled" : ""} onchange="updateDayTime(${idx}, 'end', this.value)" />
+          </div>
+        `;
+        daysListEl.appendChild(row);
+      });
+
+      const count = scheduleDays.filter(d => d.selected).length;
+      document.getElementById("selectedCount").textContent = `${count} selected`;
+    }
+
+    function toggleSelect(idx, checked) {
+      scheduleDays[idx].selected = checked;
+      renderDays();
+    }
+
+    function toggleRest(e, idx) {
+      e.preventDefault();
+      scheduleDays[idx].isRest = !scheduleDays[idx].isRest;
+      renderDays();
+      calculatePay();
+    }
+
+    function updateDayTime(idx, field, val) {
+      scheduleDays[idx][field] = val;
+      scheduleDays[idx].isRest = false;
+      renderDays();
+      calculatePay();
+    }
+
+    function applyPreset(start, end, isRest) {
+      document.getElementById("bulkStart").value = start;
+      document.getElementById("bulkEnd").value = end;
+
+      const anySelected = scheduleDays.some(d => d.selected);
+      if (!anySelected) return;
+
+      scheduleDays.forEach(d => {
+        if (d.selected) {
+          d.start = start;
+          d.end = end;
+          d.isRest = isRest;
+        }
+      });
+      renderDays();
+      calculatePay();
+    }
+
+    document.getElementById("applyBulkBtn").addEventListener("click", () => {
+      const start = document.getElementById("bulkStart").value;
+      const end = document.getElementById("bulkEnd").value;
+
+      scheduleDays.forEach(d => {
+        if (d.selected) {
+          d.start = start;
+          d.end = end;
+          d.isRest = false;
+        }
+      });
+      renderDays();
+      calculatePay();
+    });
+
+    document.getElementById("selectAllBtn").addEventListener("click", () => {
+      scheduleDays.forEach(d => (d.selected = true));
+      renderDays();
+    });
+
+    document.getElementById("deselectAllBtn").addEventListener("click", () => {
+      scheduleDays.forEach(d => (d.selected = false));
+      renderDays();
+    });
+
+    function calculatePay() {
+      const monthlyBasic = parseFloat(monthlyBasicEl.value) || 0;
+      const monthlyAllowance = parseFloat(monthlyAllowanceEl.value) || 0;
+      const ndRate = (parseFloat(ndPercentEl.value) || 0) / 100;
+
+      const x = monthlyBasic / MONTH_HOURS;
+      const yHourly = monthlyAllowance / MONTH_HOURS;
+
+      document.getElementById("ratePreview").textContent =
+        `Hourly Base (x): ₱${x.toFixed(2)} | Hourly Allowance (y): ₱${yHourly.toFixed(2)}`;
+
+      let totalA = 0; // Total paid hours
+      let totalC = 0; // Total night diff hours
+
+      scheduleDays.forEach(day => {
+        const stats = computeShiftStats(day.start, day.end, day.isRest);
+        totalA += stats.paidHours;
+        totalC += stats.ndHours;
+      });
+
+      const b = x * totalA;
+      const ndPay = x * totalC * ndRate;
+      const allowancePay = yHourly * totalA;
+      const grandTotal = b + ndPay + allowancePay;
+
+      const fmt = num => "₱" + num.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      document.getElementById("totalHoursOut").textContent = `${totalA} hrs`;
+      document.getElementById("ndHoursOut").textContent = `${totalC} hrs`;
+      document.getElementById("basePayOut").textContent = fmt(b);
+      document.getElementById("ndPayOut").textContent = fmt(ndPay);
+      document.getElementById("allowanceOut").textContent = fmt(allowancePay);
+      document.getElementById("grandTotalOut").textContent = fmt(grandTotal);
+    }
+
+    // Event Listeners
+    startDateEl.addEventListener("change", generateDays);
+    endDateEl.addEventListener("change", generateDays);
+    hoursPerDayEl.addEventListener("change", () => {
+      renderDays();
+      calculatePay();
+    });
+    monthlyBasicEl.addEventListener("input", calculatePay);
+    monthlyAllowanceEl.addEventListener("input", calculatePay);
+    ndPercentEl.addEventListener("input", calculatePay);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    initDates();
+  </script>
+</body>
+</html>
