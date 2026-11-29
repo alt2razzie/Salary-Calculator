@@ -1,0 +1,18 @@
+{
+  "name": "Cutoff Pay & Night Diff Calculator",
+  "short_name": "PayCalc",
+  "description": "Calculate BPO cutoff pay, account allowance, and 10PM-6AM night differential hours.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#4c1d95",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2344/2344132.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
